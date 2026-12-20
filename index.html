@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>中和滴定の滴定曲線</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            math: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            acid: {
+              light: '#fff1f2',
+              border: '#fda4af',
+              text: '#e11d48',
+              dark: '#be123c',
+            },
+            base: {
+              light: '#eff6ff',
+              border: '#93c5fd',
+              text: '#2563eb',
+              dark: '#1d4ed8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
+      min-height: 100vh;
+    }
+    .step-enter {
+      animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .shake {
+      animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(3px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+      40%, 60% { transform: translate3d(4px, 0, 0); }
+    }
+    .graph-pop {
+      animation: graphPop 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes graphPop {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      60% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .step-enter, .shake, .graph-pop { animation: none; }
+    }
+    .acid-badge {
+      background-color: #fff1f2;
+      color: #be123c;
+      border-bottom: 2px solid #fb7185;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .base-badge {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border-bottom: 2px solid #60a5fa;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .slot-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.6rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 0.5rem;
+      font-weight: 700;
+      transition: all 0.25s ease;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.15em;
+      line-height: 1.15;
+    }
+    .frac-num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 0.35em 0.1em;
+    }
+    .frac-den {
+      padding: 0.1em 0.35em 0;
+    }
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-teal-200 selection:text-teal-900">
+  <!-- 花吹雪用キャンバス -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="max-w-2xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+    <!-- ヘッダー -->
+    <header class="mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-teal-600 text-white font-bold shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
+          </span>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">中和滴定の滴定曲線</h1>
+          <button id="sound-btn" type="button" aria-pressed="true" title="効果音のオン／オフ" class="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-teal-200 bg-white text-teal-700 text-xs font-bold shadow-sm transition active:scale-95">
+            <svg id="sound-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></svg>
+            <span id="sound-label">効果音 ON</span>
+          </button>
+        </div>
+
+        <!-- バッジ群 -->
+        <div id="header-badges" class="flex items-center gap-2">
+          <div id="streak-badge" class="bg-white border border-amber-200 text-amber-800 px-3 py-1 rounded-full text-xs sm:text-sm font-bold shadow-sm transition-transform">
+            連続 <span id="streak-count" class="text-base sm:text-lg text-amber-600">0</span> 問正解中
+          </div>
+          <div id="remaining-badge" class="bg-white border border-teal-200 text-teal-800 px-3 py-1 rounded-full text-xs sm:text-sm font-bold shadow-sm">
+            残り <span id="remaining-count" class="text-base sm:text-lg text-teal-600">10</span> 問
+          </div>
+        </div>
+      </div>
+
+      <!-- プログレスバー -->
+      <div class="w-full h-2.5 bg-white/80 rounded-full overflow-hidden shadow-inner border border-slate-200/70">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-teal-500 to-sky-500 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ（クイズ画面） -->
+    <main id="quiz-screen" class="space-y-4">
+      <!-- 問題カード＋リアルタイム滴定曲線プレビュー（sticky固定で常時表示） -->
+      <section class="sticky top-0 z-30 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/90 p-3 sm:p-4 transition-all duration-300">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+            問題
+          </span>
+          <div class="flex items-center gap-2.5 text-xs font-bold">
+            <span class="inline-flex items-center gap-1 text-acid-dark"><span class="w-2.5 h-2.5 rounded-sm bg-acid-light border border-acid-border"></span>酸</span>
+            <span class="inline-flex items-center gap-1 text-base-dark"><span class="w-2.5 h-2.5 rounded-sm bg-base-light border border-base-border"></span>塩基</span>
+          </div>
+        </div>
+        <p id="question-text" class="text-sm sm:text-base leading-relaxed font-medium text-slate-800 mb-2.5"></p>
+
+        <!-- リアルタイムSVGグラフ + 判明情報バー -->
+        <div id="live-panel" class="flex flex-col sm:flex-row items-center gap-2.5 bg-slate-50 rounded-xl border border-slate-200/80 p-2">
+          <div id="live-graph-container" class="w-full sm:w-52 shrink-0 bg-white rounded-lg border border-slate-200 p-1 flex items-center justify-center transition-all duration-300">
+            <!-- JSでリアルタイムSVG描画 -->
+          </div>
+          <div id="live-info-grid" class="flex-1 w-full grid grid-cols-2 gap-1.5 text-xs">
+            <div class="bg-white rounded-lg border border-slate-200 p-2">
+              <div class="text-[10px] font-bold text-slate-500 mb-0.5">もともとの水溶液</div>
+              <div id="info-init-formula" class="font-math font-bold text-slate-400">化学式：未選択</div>
+              <div id="info-init-strength" class="font-bold text-slate-400">強弱：未選択</div>
+              <div id="info-init-ph" class="font-bold text-slate-400">スタート：未選択</div>
+            </div>
+            <div class="bg-white rounded-lg border border-slate-200 p-2">
+              <div class="text-[10px] font-bold text-slate-500 mb-0.5">加える水溶液／結果</div>
+              <div id="info-add-formula" class="font-math font-bold text-slate-400">化学式：未選択</div>
+              <div id="info-add-strength" class="font-bold text-slate-400">強弱：未選択</div>
+              <div id="info-eq-ph" class="font-bold text-slate-400">中和点：未選択</div>
+              <div id="info-indicator" class="font-bold text-slate-400">指示薬：未選択</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 1: もともとある水溶液とスタート位置 -->
+      <section id="step1-card" class="bg-white rounded-2xl shadow-md border border-slate-100 p-4 sm:p-5 step-enter">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-bold">1</span>
+            もともとある水溶液とスタート位置
+          </h2>
+          <span id="step1-status" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
+        </div>
+
+        <div id="step1-sub-area" class="space-y-3">
+          <div id="s1-q-formula">
+            <div class="text-xs font-bold text-slate-700 mb-1.5">Step 1-1：<span id="s1-init-name" class="font-bold"></span> の化学式は？</div>
+            <div id="s1-btns-formula" class="grid grid-cols-3 gap-2"></div>
+          </div>
+          <div id="s1-q-strength" class="hidden">
+            <div class="text-xs font-bold text-slate-700 mb-1.5">Step 1-2：<span id="s1-init-name2" class="font-bold"></span> はどれに分類される？</div>
+            <div id="s1-btns-strength" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+          <div id="s1-q-startph" class="hidden">
+            <div class="text-xs font-bold text-slate-700 mb-1.5">Step 1-3：滴定曲線はどこからスタートする？</div>
+            <div id="s1-btns-startph" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+        <div id="step1-feedback" class="hidden mt-3 p-3 rounded-xl text-sm font-medium"></div>
+      </section>
+
+      <!-- Step 2: 加える水溶液と滴定曲線の形 -->
+      <section id="step2-card" class="hidden bg-white rounded-2xl shadow-md border border-slate-100 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-bold">2</span>
+            加える水溶液と滴定曲線の形
+          </h2>
+          <span id="step2-status" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
+        </div>
+
+        <div id="step2-sub-area" class="space-y-3">
+          <div id="s2-q-formula">
+            <div class="text-xs font-bold text-slate-700 mb-1.5">Step 2-1：加える <span id="s2-add-name" class="font-bold"></span> の化学式は？</div>
+            <div id="s2-btns-formula" class="grid grid-cols-3 gap-2"></div>
+          </div>
+          <div id="s2-q-strength" class="hidden">
+            <div class="text-xs font-bold text-slate-700 mb-1.5">Step 2-2：<span id="s2-add-name2" class="font-bold"></span> はどれに分類される？</div>
+            <div id="s2-btns-strength" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+          <div id="s2-q-curve" class="hidden">
+            <div class="text-xs font-bold text-slate-700 mb-2">Step 2-3：確定したスタート地点から始まる、正しい滴定曲線はどれ？</div>
+            <div id="s2-btns-curve" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+          <div id="s2-q-indicator" class="hidden">
+            <div class="text-xs font-bold text-slate-700 mb-2">Step 2-4：この中和滴定に適した指示薬はどれ？</div>
+            <div id="s2-btns-indicator" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+        <div id="step2-feedback" class="hidden mt-3 p-3 rounded-xl text-sm font-medium"></div>
+      </section>
+
+      <!-- Step 3: 中和点までの滴下体積を求めよう（公式完成 → スモールステップ変形） -->
+      <section id="step3-card" class="hidden bg-white rounded-2xl shadow-md border border-slate-100 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-bold">3</span>
+            何 mL 加えたときに中和するか求めよう
+          </h2>
+          <span id="step3-status" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
+        </div>
+
+        <!-- はじめの断り書き -->
+        <div class="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 leading-relaxed">
+          <div class="font-bold mb-0.5">はじめに確認</div>
+          求める体積は <span class="font-bold font-math">x</span> mL とおく。両辺とも mL なので、L に直さずにそのまま計算できます。
+        </div>
+
+        <!-- 公式プレビューバー -->
+        <div class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 overflow-x-auto">
+          <div class="text-[11px] font-bold text-slate-500 text-center mb-1.5">
+            <span class="text-acid-dark">酸（a × c × V）</span> ＝ <span class="text-base-dark">塩基（b × c' × V'）</span>
+          </div>
+          <div class="flex items-center justify-center gap-1 sm:gap-1.5 font-math text-xs sm:text-sm whitespace-nowrap">
+            <span id="slot-acid-a" class="slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark">価数</span>
+            <span class="text-slate-400 font-bold">×</span>
+            <span id="slot-acid-c" class="slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark">濃度</span>
+            <span class="text-slate-400 font-bold">×</span>
+            <span id="slot-acid-v" class="slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark">体積</span>
+            <span class="text-slate-700 font-bold px-1">＝</span>
+            <span id="slot-base-b" class="slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark">価数</span>
+            <span class="text-slate-400 font-bold">×</span>
+            <span id="slot-base-c" class="slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark">濃度</span>
+            <span class="text-slate-400 font-bold">×</span>
+            <span id="slot-base-v" class="slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark">体積</span>
+          </div>
+        </div>
+
+        <!-- 酸 → 塩基の順に選択 -->
+        <div id="step3-formula-area" class="space-y-3">
+          <div id="acid-card" class="bg-acid-light/60 border border-acid-border/70 rounded-xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold text-acid-dark border-b border-acid-border/50 pb-1">酸：<span id="acid-name-label"></span></div>
+            <div id="grp-acid-a" class="hidden">
+              <div class="text-xs font-bold text-acid-dark mb-1.5">価数（a）</div>
+              <div id="btns-acid-a" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-acid-c" class="hidden">
+              <div class="text-xs font-bold text-acid-dark mb-1.5">モル濃度（c）[mol/L]</div>
+              <div id="btns-acid-c" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-acid-v" class="hidden">
+              <div class="text-xs font-bold text-acid-dark mb-1.5">体積（V）[mL]</div>
+              <div id="btns-acid-v" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+
+          <div id="base-card" class="hidden bg-base-light/60 border border-base-border/70 rounded-xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold text-base-dark border-b border-base-border/50 pb-1">塩基：<span id="base-name-label"></span></div>
+            <div id="grp-base-b" class="hidden">
+              <div class="text-xs font-bold text-base-dark mb-1.5">価数（b）</div>
+              <div id="btns-base-b" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-base-c" class="hidden">
+              <div class="text-xs font-bold text-base-dark mb-1.5">モル濃度（c'）[mol/L]</div>
+              <div id="btns-base-c" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-base-v" class="hidden">
+              <div class="text-xs font-bold text-base-dark mb-1.5">体積（V'）[mL]</div>
+              <div id="btns-base-v" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- スモールステップ計算ノートエリア -->
+        <div id="step3-calc-area" class="hidden mt-4">
+          <div id="calc-notebook" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-3 space-y-2 font-math text-sm sm:text-base"></div>
+          <div id="step3-sub-container">
+            <p id="step3-prompt" class="text-xs sm:text-sm font-bold text-slate-700 mb-2"></p>
+            <p id="step3-tip" class="hidden mb-2.5 text-xs text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed"></p>
+            <div id="step3-options" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+
+        <div id="step3-feedback" class="hidden mt-3 p-3.5 rounded-xl text-sm"></div>
+
+        <!-- グラフ完成ショーケース（Step 3クリア後に大きく表示） -->
+        <div id="completed-graph-showcase" class="hidden mt-4 bg-gradient-to-br from-teal-50 via-white to-sky-50 border-2 border-teal-300 rounded-2xl p-4 sm:p-5 text-center shadow-md graph-pop">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-600 text-white text-xs font-bold mb-2 shadow-sm">
+            🎉 滴定曲線 完成！
+          </div>
+          <p id="completed-graph-caption" class="text-xs sm:text-sm font-bold text-slate-700 mb-3"></p>
+          <div id="completed-graph-svg" class="bg-white rounded-xl border border-teal-200 p-2 sm:p-3 max-w-md mx-auto shadow-inner"></div>
+        </div>
+      </section>
+
+      <!-- 次の問題へボタン -->
+      <div id="next-btn-container" class="hidden pt-1 pb-10 step-enter">
+        <button id="next-btn" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white font-bold text-base sm:text-lg shadow-lg shadow-teal-600/20 transition active:scale-[0.98] flex items-center justify-center gap-2">
+          <span>次の問題へ</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- 達成画面（全10問クリア後に表示） -->
+    <section id="complete-screen" class="hidden bg-white rounded-3xl shadow-xl border border-teal-100 p-8 sm:p-10 text-center step-enter">
+      <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-gradient-to-br from-teal-400 to-sky-500 flex items-center justify-center text-white shadow-lg shadow-teal-400/30">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-3">全10問クリア！</h2>
+      <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+        すべての問題でノーミスクリアを達成しました！<br>
+        滴定曲線の見方と中和の量的関係はバッチリです。
+      </p>
+      <div class="inline-block bg-amber-50 border border-amber-200 rounded-2xl px-6 py-3 mb-8">
+        <div class="text-xs font-bold text-amber-700 mb-0.5">最大連続正解数</div>
+        <div class="text-2xl font-bold text-amber-600"><span id="max-streak-result">0</span> 問</div>
+      </div>
+      <div>
+        <button id="restart-btn" type="button" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white font-bold text-base shadow-lg shadow-teal-600/20 transition active:scale-95">
+          もう一度最初から挑戦
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================
+    // 花吹雪アニメーション
+    // =========================================================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cctx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const colors = ['#14b8a6', '#0ea5e9', '#f59e0b', '#f43f5e', '#10b981', '#a855f7', '#eab308'];
+      const count = 110;
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * 140,
+          w: 7 + Math.random() * 6,
+          h: 4 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 3.5,
+          vy: 2.5 + Math.random() * 3.5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.22,
+          life: 160 + Math.random() * 80
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.life > 0 && p.y < confettiCanvas.height + 30);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.04;
+        p.rot += p.vrot;
+        p.life--;
+        cctx.save();
+        cctx.translate(p.x, p.y);
+        cctx.rotate(p.rot);
+        cctx.fillStyle = p.color;
+        cctx.globalAlpha = Math.min(1, p.life / 40);
+        cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cctx.restore();
+      }
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================
+    // ヘルパー・物質データ
+    // =========================================================
+    function fracHTML(num, den) {
+      return `<span class="frac"><span class="frac-num">${num}</span><span class="frac-den">${den}</span></span>`;
+    }
+    function rnd(n) { return Math.round(n * 1e9) / 1e9; }
+    function isInt(n) { return Math.abs(n - Math.round(n)) < 1e-9; }
+    function fmt(n) {
+      n = rnd(n);
+      if (isInt(n)) {
+        n = Math.round(n);
+        return n < 10 ? n.toFixed(1) : String(n);
+      }
+      let s = String(n);
+      if (n < 1) {
+        const dec = s.split('.')[1] || '';
+        if (dec.replace(/^0+/, '').length === 1) s += '0';
+      }
+      return s;
+    }
+    function coefStr(k) {
+      k = rnd(k);
+      if (k === 1) return 'x';
+      return (isInt(k) ? String(Math.round(k)) : fmt(k)) + 'x';
+    }
+    function kTxt(k) {
+      k = rnd(k);
+      return isInt(k) ? String(Math.round(k)) : fmt(k);
+    }
+    function pickDistractors(correct, cands, n) {
+      const out = [];
+      for (const c of cands) {
+        if (c !== correct && !out.includes(c)) out.push(c);
+        if (out.length === n) break;
+      }
+      return out;
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    const SUBSTANCES = {
+      '塩酸':             { f: 'HCl',      d: ['H₂Cl', 'HCl₂'],      type: 'acid', strength: '強酸',   startPh: 'pH 1 付近',  hintF: '塩酸は塩化水素 HCl の水溶液です', hintS: '強酸は「塩酸・硫酸・硝酸」の3つと覚えましょう' },
+      '硫酸':             { f: 'H₂SO₄',    d: ['HSO₄', 'H₄SO₄'],     type: 'acid', strength: '強酸',   startPh: 'pH 1 付近',  hintF: '硫酸イオンは SO₄²⁻ なので H⁺ が2個つきます', hintS: '強酸は「塩酸・硫酸・硝酸」の3つと覚えましょう' },
+      '硝酸':             { f: 'HNO₃',     d: ['H₂NO₃', 'H₃NO₃'],    type: 'acid', strength: '強酸',   startPh: 'pH 1 付近',  hintF: '硝酸イオンは NO₃⁻ なので H⁺ が1個つきます', hintS: '強酸は「塩酸・硫酸・硝酸」の3つと覚えましょう' },
+      '酢酸':             { f: 'CH₃COOH',  d: ['CH₃COO', 'CH₃COH'],  type: 'acid', strength: '弱酸',   startPh: 'pH 3 付近',  hintF: '酢酸の末尾は COOH（カルボキシ基）です', hintS: '塩酸・硫酸・硝酸以外の有機酸（酢酸・シュウ酸など）は弱酸です' },
+      'シュウ酸':         { f: '(COOH)₂',  d: ['COOH', 'COOH₂'],     type: 'acid', strength: '弱酸',   startPh: 'pH 3 付近',  hintF: 'シュウ酸は COOH を2つもつ分子です', hintS: '塩酸・硫酸・硝酸以外の有機酸（酢酸・シュウ酸など）は弱酸です' },
+      '水酸化ナトリウム': { f: 'NaOH',     d: ['NaO', 'Na(OH)₂'],    type: 'base', strength: '強塩基', startPh: 'pH 13 付近', hintF: 'Na⁺ と OH⁻ が1個ずつ結びついた形です', hintS: '強塩基は1族・2族（Ca, Baなど）の水酸化物です' },
+      '水酸化カリウム':   { f: 'KOH',      d: ['KO', 'K(OH)₂'],      type: 'base', strength: '強塩基', startPh: 'pH 13 付近', hintF: 'K⁺ と OH⁻ が1個ずつ結びついた形です', hintS: '強塩基は1族・2族（Ca, Baなど）の水酸化物です' },
+      '水酸化カルシウム': { f: 'Ca(OH)₂',  d: ['CaOH', 'CaOH₂'],     type: 'base', strength: '強塩基', startPh: 'pH 13 付近', hintF: 'Ca²⁺ には OH⁻ が2個必要。OH をカッコでくくります', hintS: '強塩基は1族・2族（Ca, Baなど）の水酸化物です' },
+      '水酸化バリウム':   { f: 'Ba(OH)₂',  d: ['BaOH', 'Ba₂OH'],     type: 'base', strength: '強塩基', startPh: 'pH 13 付近', hintF: 'Ba²⁺ には OH⁻ が2個必要。OH をカッコでくくります', hintS: '強塩基は1族・2族（Ca, Baなど）の水酸化物です' },
+      'アンモニア':       { f: 'NH₃',      d: ['NH₄', 'NH₂'],        type: 'base', strength: '弱塩基', startPh: 'pH 11 付近', hintF: 'アンモニアは窒素 N 1個と水素 H 3個の分子です', hintS: '代表的な弱塩基はアンモニア NH₃ です' }
+    };
+
+    // 曲線パターンの定義（すべてスタート地点が一致する誤答を含める）
+    const CURVES = {
+      // 強酸スタート (pH 1 付近)
+      up_ss:  { label: '中和点 pH 7 付近',         startY: 1,  endY: 13, eqY: 7,  dir: 'up', path: 'M 26 98 C 52 96, 68 95, 74 88 C 78 75, 78 35, 82 22 C 88 15, 106 14, 150 13', eqText: 'pH 7' },
+      up_sw:  { label: '中和点 pH 7 より酸性側',   startY: 1,  endY: 11, eqY: 5,  dir: 'up', path: 'M 26 98 C 52 96, 68 95, 74 86 C 78 72, 78 46, 82 36 C 88 30, 106 29, 150 28', eqText: 'pH < 7' },
+      up_s_b: { label: '中和点 pH 7 より塩基性側', startY: 1,  endY: 13, eqY: 9,  dir: 'up', path: 'M 26 98 C 48 88, 66 78, 74 66 C 78 52, 78 30, 82 22 C 88 15, 106 14, 150 13', eqText: 'pH > 7' },
+      up_s_lo:{ label: 'pH 7 付近までしか上がらない', startY: 1, endY: 7, eqY: 5, dir: 'up', path: 'M 26 98 C 50 94, 68 88, 78 70 C 86 58, 106 56, 150 55', eqText: 'pH < 7' },
+
+      // 弱酸スタート (pH 3 付近)
+      up_ws:  { label: '中和点 pH 7 より塩基性側', startY: 3,  endY: 13, eqY: 9,  dir: 'up', path: 'M 26 84 C 46 72, 66 70, 74 62 C 78 52, 78 30, 82 22 C 88 15, 106 14, 150 13', eqText: 'pH > 7' },
+      up_w_7: { label: '中和点 pH 7 付近',         startY: 3,  endY: 13, eqY: 7,  dir: 'up', path: 'M 26 84 C 50 82, 68 80, 74 72 C 78 60, 78 35, 82 22 C 88 15, 106 14, 150 13', eqText: 'pH 7' },
+      up_w_a: { label: '中和点 pH 7 より酸性側',   startY: 3,  endY: 11, eqY: 5,  dir: 'up', path: 'M 26 84 C 50 82, 68 80, 74 74 C 78 62, 78 44, 82 36 C 88 30, 106 29, 150 28', eqText: 'pH < 7' },
+      up_w_lo:{ label: 'pH 7 付近までしか上がらない', startY: 3, endY: 7, eqY: 5, dir: 'up', path: 'M 26 84 C 48 80, 68 76, 78 65 C 88 57, 106 56, 150 55', eqText: 'pH < 7' },
+
+      // 強塩基スタート (pH 13 付近)
+      dn_ss:  { label: '中和点 pH 7 付近',         startY: 13, endY: 1,  eqY: 7,  dir: 'dn', path: 'M 26 13 C 52 14, 68 15, 74 22 C 78 35, 78 75, 82 88 C 88 95, 106 96, 150 98', eqText: 'pH 7' },
+      dn_sw:  { label: '中和点 pH 7 より塩基性側', startY: 13, endY: 3,  eqY: 9,  dir: 'dn', path: 'M 26 13 C 52 14, 68 15, 74 24 C 78 38, 78 66, 82 74 C 88 80, 106 81, 150 84', eqText: 'pH > 7' },
+      dn_s_a: { label: '中和点 pH 7 より酸性側',   startY: 13, endY: 1,  eqY: 5,  dir: 'dn', path: 'M 26 13 C 48 22, 66 34, 74 48 C 78 62, 78 82, 82 89 C 88 95, 106 96, 150 98', eqText: 'pH < 7' },
+      dn_s_hi:{ label: 'pH 7 付近までしか下がらない', startY: 13, endY: 7, eqY: 9, dir: 'dn', path: 'M 26 13 C 50 18, 68 24, 78 40 C 88 52, 106 54, 150 55', eqText: 'pH > 7' },
+
+      // 弱塩基スタート (pH 11 付近)
+      dn_ws:  { label: '中和点 pH 7 より酸性側',   startY: 11, endY: 1,  eqY: 5,  dir: 'dn', path: 'M 26 28 C 46 40, 66 42, 74 50 C 78 62, 78 82, 82 89 C 88 95, 106 96, 150 98', eqText: 'pH < 7' },
+      dn_w_7: { label: '中和点 pH 7 付近',         startY: 11, endY: 1,  eqY: 7,  dir: 'dn', path: 'M 26 28 C 50 30, 68 32, 74 40 C 78 52, 78 75, 82 88 C 88 95, 106 96, 150 98', eqText: 'pH 7' },
+      dn_w_b: { label: '中和点 pH 7 より塩基性側', startY: 11, endY: 3,  eqY: 9,  dir: 'dn', path: 'M 26 28 C 50 30, 68 32, 74 38 C 78 50, 78 68, 82 76 C 88 82, 106 83, 150 84', eqText: 'pH > 7' },
+      dn_w_hi:{ label: 'pH 7 付近までしか下がらない', startY: 11, endY: 7, eqY: 9, dir: 'dn', path: 'M 26 28 C 48 32, 68 36, 78 46 C 88 53, 106 54, 150 55', eqText: 'pH > 7' }
+    };
+
+    const CURVE_OPTION_GROUPS = {
+      strong_acid: ['up_ss', 'up_sw', 'up_s_b', 'up_s_lo'],
+      weak_acid:   ['up_ws', 'up_w_7', 'up_w_a', 'up_w_lo'],
+      strong_base: ['dn_ss', 'dn_sw', 'dn_s_a', 'dn_s_hi'],
+      weak_base:   ['dn_ws', 'dn_w_7', 'dn_w_b', 'dn_w_hi']
+    };
+
+    function phToSvgY(ph) {
+      return Math.round(104 - (ph / 14) * 98);
+    }
+
+    function renderIndicatorBandsSVG(indicator, isLarge) {
+      if (!indicator) return '';
+      const fSize = isLarge ? 8 : 7.5;
+      let s = '';
+      // メチルオレンジ (pH 3.1 〜 4.4)
+      if (indicator === 'メチルオレンジ' || indicator === 'どちらも使用可能') {
+        const yTop = phToSvgY(4.4);
+        const yBot = phToSvgY(3.1);
+        const h = Math.max(4, yBot - yTop);
+        s += `<rect x="24" y="${yTop}" width="131" height="${h}" fill="#f97316" fill-opacity="0.22" />`;
+        s += `<line x1="24" y1="${yTop}" x2="155" y2="${yTop}" stroke="#ea580c" stroke-width="0.6" stroke-dasharray="2 2" opacity="0.7" />`;
+        s += `<line x1="24" y1="${yBot}" x2="155" y2="${yBot}" stroke="#ea580c" stroke-width="0.6" stroke-dasharray="2 2" opacity="0.7" />`;
+        s += `<text x="153" y="${yTop + h / 2 + 2.5}" text-anchor="end" font-size="${fSize}" font-weight="700" fill="#c2410c">MO (3.1-4.4)</text>`;
+      }
+      // フェノールフタレイン (pH 8.0 〜 9.8)
+      if (indicator === 'フェノールフタレイン' || indicator === 'どちらも使用可能') {
+        const yTop = phToSvgY(9.8);
+        const yBot = phToSvgY(8.0);
+        const h = Math.max(4, yBot - yTop);
+        s += `<rect x="24" y="${yTop}" width="131" height="${h}" fill="#ec4899" fill-opacity="0.20" />`;
+        s += `<line x1="24" y1="${yTop}" x2="155" y2="${yTop}" stroke="#db2777" stroke-width="0.6" stroke-dasharray="2 2" opacity="0.7" />`;
+        s += `<line x1="24" y1="${yBot}" x2="155" y2="${yBot}" stroke="#db2777" stroke-width="0.6" stroke-dasharray="2 2" opacity="0.7" />`;
+        s += `<text x="153" y="${yTop + h / 2 + 2.5}" text-anchor="end" font-size="${fSize}" font-weight="700" fill="#be185d">PP (8.0-9.8)</text>`;
+      }
+      return s;
+    }
+
+    function renderLiveSVG(state, isLarge = false) {
+      const y7 = phToSvgY(7);
+      let extra = renderIndicatorBandsSVG(state.indicator, isLarge);
+      if (state.startPhNum !== null && !state.curveKey) {
+        const sy = phToSvgY(state.startPhNum);
+        const col = state.startPhNum < 7 ? '#e11d48' : '#2563eb';
+        extra += `<circle cx="26" cy="${sy}" r="5" fill="${col}" stroke="#fff" stroke-width="2" />`;
+        extra += `<text x="34" y="${sy + 3}" font-size="9" font-weight="700" fill="${col}">スタート pH${state.startPhNum}付近</text>`;
+      }
+      if (state.curveKey) {
+        const c = CURVES[state.curveKey];
+        const eqY = phToSvgY(c.eqY);
+        const col = c.dir === 'up' ? '#0d9488' : '#0284c7';
+        extra += `<path d="${c.path}" fill="none" stroke="${col}" stroke-width="${isLarge ? 3.8 : 3}" stroke-linecap="round" />`;
+        extra += `<circle cx="26" cy="${phToSvgY(c.startY)}" r="${isLarge ? 4.5 : 3.5}" fill="${c.startY < 7 ? '#e11d48' : '#2563eb'}" stroke="#fff" stroke-width="1" />`;
+        extra += `<circle cx="78" cy="${eqY}" r="${isLarge ? 5.5 : 4.5}" fill="#f59e0b" stroke="#fff" stroke-width="1.5" />`;
+        extra += `<line x1="78" y1="${eqY}" x2="78" y2="104" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="3 2" />`;
+        extra += `<text x="84" y="${eqY - 4}" font-size="${isLarge ? 9.5 : 9}" font-weight="700" fill="#b45309">中和点 ${c.eqText}</text>`;
+        if (state.eqVolText) {
+          extra += `<text x="78" y="116" text-anchor="middle" font-size="${isLarge ? 10.5 : 9.5}" font-weight="700" fill="#0f766e">${state.eqVolText}</text>`;
+        }
+      }
+      const cls = isLarge ? 'w-full h-auto' : 'w-full h-auto max-h-32';
+      return `
+        <svg viewBox="0 0 165 122" class="${cls}">
+          <line x1="24" y1="${y7}" x2="154" y2="${y7}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+          <text x="20" y="${y7 + 3}" text-anchor="end" font-size="8.5" fill="#64748b" font-weight="700">7</text>
+          <text x="20" y="${phToSvgY(13) + 3}" text-anchor="end" font-size="8" fill="#94a3b8">13</text>
+          <text x="20" y="${phToSvgY(1) + 3}" text-anchor="end" font-size="8" fill="#94a3b8">1</text>
+          <line x1="24" y1="6" x2="24" y2="104" stroke="#475569" stroke-width="1.5" />
+          <line x1="24" y1="104" x2="155" y2="104" stroke="#475569" stroke-width="1.5" />
+          <text x="155" y="118" text-anchor="end" font-size="7.5" fill="#64748b">加えた体積 [mL]</text>
+          ${extra}
+        </svg>
+      `;
+    }
+
+    function renderMiniCurveSVG(curveKey) {
+      const c = CURVES[curveKey];
+      const y7 = phToSvgY(7);
+      const eqY = phToSvgY(c.eqY);
+      const col = c.dir === 'up' ? '#0d9488' : '#0284c7';
+      const sy = phToSvgY(c.startY);
+      return `
+        <svg viewBox="0 0 160 112" class="w-full h-auto">
+          <line x1="22" y1="${y7}" x2="150" y2="${y7}" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="3 3" />
+          <text x="19" y="${y7 + 3}" text-anchor="end" font-size="9" fill="#64748b" font-weight="700">7</text>
+          <line x1="22" y1="6" x2="22" y2="102" stroke="#475569" stroke-width="1.5" />
+          <line x1="22" y1="102" x2="152" y2="102" stroke="#475569" stroke-width="1.5" />
+          <path d="${c.path}" fill="none" stroke="${col}" stroke-width="3.2" stroke-linecap="round" />
+          <circle cx="26" cy="${sy}" r="3.5" fill="${c.startY < 7 ? '#e11d48' : '#2563eb'}" stroke="#fff" stroke-width="1" />
+          <circle cx="78" cy="${eqY}" r="4.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5" />
+        </svg>
+      `;
+    }
+
+    // 10問のデータ
+    const RAW_QUESTIONS = [
+      { id: 1,  init: '塩酸',             initN: 1, initC: '0.10', initV: '10', add: '水酸化ナトリウム', addN: 1, addC: '0.10', curveKey: 'up_ss', optGroup: 'strong_acid', tip: '同じ濃度・同じ価数なので、体積も同じ 10 mL になります' },
+      { id: 2,  init: '硫酸',             initN: 2, initC: '0.050',initV: '10', add: '水酸化カリウム',   addN: 1, addC: '0.10', curveKey: 'up_ss', optGroup: 'strong_acid', scaleK: 1, tip: '分子・分母の 0 を同じ数だけ消すか、小数点をずらして計算しよう' },
+      { id: 3,  init: '酢酸',             initN: 1, initC: '0.10', initV: '20', add: '水酸化ナトリウム', addN: 1, addC: '0.20', curveKey: 'up_ws', optGroup: 'weak_acid',   tip: '2 で割るのは「半分にする」ことです' },
+      { id: 4,  init: 'シュウ酸',         initN: 2, initC: '0.050',initV: '15', add: '水酸化カリウム',   addN: 1, addC: '0.10', curveKey: 'up_ws', optGroup: 'weak_acid',   tip: '15 ÷ 1 ＝ 15。整数なので計算しやすいです' },
+      { id: 5,  init: 'アンモニア',       initN: 1, initC: '0.10', initV: '20', add: '塩酸',             addN: 1, addC: '0.10', curveKey: 'dn_ws', optGroup: 'weak_base',   tip: '同じ濃度・同じ価数なので、体積も同じになります' },
+      { id: 6,  init: '水酸化ナトリウム', initN: 1, initC: '0.20', initV: '10', add: '硝酸',             addN: 1, addC: '0.10', curveKey: 'dn_ss', optGroup: 'strong_base', tip: '0.10 を整数にすると 1、右辺は 20 になります' },
+      { id: 7,  init: '水酸化バリウム',   initN: 2, initC: '0.050',initV: '10', add: '酢酸',             addN: 1, addC: '0.10', curveKey: 'dn_sw', optGroup: 'strong_base', tip: '2 × 0.050 ＝ 0.10 なので、両辺の濃度が同じになります' },
+      { id: 8,  init: '水酸化カルシウム', initN: 2, initC: '0.10', initV: '15', add: '塩酸',             addN: 1, addC: '0.20', curveKey: 'dn_ss', optGroup: 'strong_base', tip: '30 ÷ 2 ＝ 15 と考えられます' },
+      { id: 9,  init: 'アンモニア',       initN: 1, initC: '0.10', initV: '10', add: '硫酸',             addN: 2, addC: '0.050',curveKey: 'dn_ws', optGroup: 'weak_base',   tip: '2 × 0.050 ＝ 0.10 なので、左辺と右辺の係数が揃います' },
+      { id: 10, init: '硝酸',             initN: 1, initC: '0.20', initV: '15', add: 'アンモニア',       addN: 1, addC: '0.10', curveKey: 'up_sw', optGroup: 'strong_acid', tip: '両辺を 10 倍して整数にしてから割ろう' }
+    ];
+
+    function buildQuestion(raw) {
+      const sInit = SUBSTANCES[raw.init];
+      const sAdd = SUBSTANCES[raw.add];
+      const initCls = sInit.type === 'acid' ? 'acid-badge' : 'base-badge';
+      const addCls = sAdd.type === 'acid' ? 'acid-badge' : 'base-badge';
+      const initLabel = raw.init === '酢酸' ? '酢酸水溶液' : raw.init === 'シュウ酸' ? 'シュウ酸水溶液' : raw.init === 'アンモニア' ? 'アンモニア水' : (sInit.type === 'base' ? raw.init + '水溶液' : raw.init);
+      const addLabel  = raw.add  === '酢酸' ? '酢酸水溶液' : raw.add  === 'シュウ酸' ? 'シュウ酸水溶液' : raw.add  === 'アンモニア' ? 'アンモニア水' : (sAdd.type === 'base'  ? raw.add  + '水溶液' : raw.add);
+
+      const text = `<span class="${initCls}">${raw.initC} mol/L の${initLabel} ${raw.initV} mL</span> に、<span class="${addCls}">${raw.addC} mol/L の${addLabel}</span> を加えたときの滴定曲線について答えよう。`;
+
+      const acid = sInit.type === 'acid'
+        ? { name: raw.init, n: raw.initN, c: raw.initC, v: raw.initV }
+        : { name: raw.add,  n: raw.addN,  c: raw.addC,  v: 'x' };
+      const base = sInit.type === 'base'
+        ? { name: raw.init, n: raw.initN, c: raw.initC, v: raw.initV }
+        : { name: raw.add,  n: raw.addN,  c: raw.addC,  v: 'x' };
+
+      const pool = [acid.c, acid.v, base.c, base.v];
+      function pickOpts(correct, prefs) {
+        const out = [correct];
+        for (const p of prefs.concat(pool)) {
+          if (!out.includes(p)) out.push(p);
+          if (out.length === 3) break;
+        }
+        return out;
+      }
+
+      const xLeft = (acid.v === 'x');
+      const known = xLeft ? base : acid;
+      const unk = xLeft ? acid : base;
+      const pk = (nKnown, nUnk) => ({
+        P: rnd(nKnown * parseFloat(known.c) * parseFloat(known.v)),
+        K: rnd(nUnk * parseFloat(unk.c))
+      });
+      const eq = (P, K) => xLeft ? `${coefStr(K)} ＝ ${fmt(P)}` : `${fmt(P)} ＝ ${coefStr(K)}`;
+      const main = pk(known.n, unk.n);
+      const steps = [];
+
+      // 整理
+      {
+        const correct = eq(main.P, main.K);
+        const sw = pk(unk.n, known.n), ig = pk(1, 1);
+        const dis = pickDistractors(correct, [
+          eq(ig.P, ig.K), eq(sw.P, sw.K),
+          eq(main.P * 10, main.K), eq(main.P / 10, main.K), eq(main.P, main.K * 10), eq(main.P, main.K / 10)
+        ], 3);
+        steps.push({
+          label: '整理',
+          prompt: '価数・濃度・体積を掛けてまとめよう',
+          tip: 'x がない側は1つの数に、x がある側は x の係数にまとめます。',
+          wrong: '価数を掛ける側と小数点の位置を確認してやり直そう。',
+          correct, options: [correct].concat(dis)
+        });
+      }
+      // 整数化
+      let Pf = main.P, Kf = main.K;
+      {
+        let k = 0;
+        if (raw.scaleK) {
+          k = raw.scaleK;
+        } else {
+          while (k <= 3 && !(isInt(main.P * Math.pow(10, k)) && isInt(main.K * Math.pow(10, k)))) k++;
+        }
+        if (k > 0) {
+          const f = Math.pow(10, k);
+          Pf = rnd(main.P * f); Kf = rnd(main.K * f);
+          const correct = eq(Pf, Kf);
+          const dis = pickDistractors(correct, [eq(Pf, main.K), eq(main.P, Kf), eq(Pf * 10, Kf)], 3);
+          steps.push({
+            label: '整数に',
+            prompt: '両辺を同じ数倍して、小数をなくそう',
+            tip: `両辺に ${f} を掛けると小数がなくなります。`,
+            wrong: '左辺・右辺の両方に同じ数を掛けよう。',
+            correct, options: [correct].concat(dis)
+          });
+        }
+      }
+      // 分数（x の係数が 1 のときは変形しなくても x が求まっているため省略）
+      if (Math.abs(Kf - 1) > 1e-9) {
+        const correct = `x ＝ ${fracHTML(fmt(Pf), kTxt(Kf))}`;
+        const dis = pickDistractors(correct, [
+          `x ＝ ${fracHTML(kTxt(Kf), fmt(Pf))}`,
+          `x ＝ ${fmt(Pf)} × ${kTxt(Kf)}`,
+          `x ＝ ${fracHTML(fmt(Pf), kTxt(Kf * 10))}`,
+          `x ＝ ${fracHTML(fmt(Pf / 10), kTxt(Kf))}`
+        ], 3);
+        steps.push({
+          label: '変形',
+          prompt: 'x ＝ の形（分数）に変形しよう',
+          tip: 'x ＝（x がない側の数）÷（x の係数）です。',
+          wrong: 'x がない側の数を分子、x の係数を分母にしよう。',
+          correct, options: [correct].concat(dis)
+        });
+      }
+      // 答え
+      const ansVal = rnd(Pf / Kf);
+      const answerText = `${fmt(ansVal)} mL`;
+      {
+        const t = (n) => `${fmt(n)} mL`;
+        const cands = [t(ansVal * 2), t(ansVal / 2), t(ansVal * 10), t(ansVal / 10)];
+        const dis = pickDistractors(answerText, cands, 3);
+        steps.push({
+          label: '答え',
+          prompt: '計算して中和に必要な体積 [mL] を選ぼう',
+          tip: raw.tip,
+          wrong: '計算と小数点の位置をやり直そう。',
+          correct: answerText, options: [answerText].concat(dis)
+        });
+      }
+
+      // スタート地点がすべて一致する4択グラフ候補
+      const curveOpts = CURVE_OPTION_GROUPS[raw.optGroup];
+
+      // 指示薬の判定（強酸×強塩基→どちらも使用可能、強酸×弱塩基→メチルオレンジ、弱酸×強塩基→フェノールフタレイン）
+      const initIsStrong = sInit.strength.startsWith('強');
+      const addIsStrong = sAdd.strength.startsWith('強');
+      let indicator, indicatorHint;
+      if (initIsStrong && addIsStrong) {
+        indicator = 'どちらも使用可能';
+        indicatorHint = '強酸と強塩基の中和では、pHジャンプが大きいためメチルオレンジ（3.1〜4.4）もフェノールフタレイン（8.0〜9.8）も変色域に入ります。';
+      } else if (CURVES[raw.curveKey].eqY < 7) {
+        indicator = 'メチルオレンジ';
+        indicatorHint = '中和点が酸性側（pH 7 より小さい）なので、変色域が酸性側にあるメチルオレンジ（pH 3.1〜4.4）を使います。';
+      } else {
+        indicator = 'フェノールフタレイン';
+        indicatorHint = '中和点が塩基性側（pH 7 より大きい）なので、変色域が塩基性側にあるフェノールフタレイン（pH 8.0〜9.8）を使います。';
+      }
+
+      return {
+        id: raw.id, text,
+        initName: raw.init, initData: sInit,
+        addName: raw.add, addData: sAdd,
+        curveKey: raw.curveKey, curveOpts,
+        indicator, indicatorHint,
+        acid, base,
+        acidCOpts: pickOpts(acid.c, [base.c, acid.v]),
+        acidVOpts: pickOpts(acid.v, [base.v, acid.c]),
+        baseCOpts: pickOpts(base.c, [acid.c, base.v]),
+        baseVOpts: pickOpts(base.v, [acid.v, base.c]),
+        eqInitial: `${acid.n} × ${acid.c} × ${acid.v} ＝ ${base.n} × ${base.c} × ${base.v}`,
+        steps, answerText
+      };
+    }
+
+    const QUESTIONS_DATA = RAW_QUESTIONS.map(buildQuestion);
+
+    // =========================================================
+    // 効果音
+    // =========================================================
+    let soundOn = true;
+    let audioCtx = null;
+    const ICON_ON = '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/>';
+    const ICON_OFF = '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>';
+
+    function playCorrect() {
+      if (!soundOn) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime;
+        [[784, 0], [1047, 0.09]].forEach(([freq, delay]) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t0 + delay);
+          gain.gain.exponentialRampToValueAtTime(0.18, t0 + delay + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.22);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t0 + delay);
+          osc.stop(t0 + delay + 0.25);
+        });
+      } catch (e) {}
+    }
+    function playFanfare() {
+      if (!soundOn) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime;
+        [[523.25, 0], [659.25, 0.1], [783.99, 0.2], [1046.5, 0.3]].forEach(([freq, delay]) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t0 + delay);
+          gain.gain.exponentialRampToValueAtTime(0.18, t0 + delay + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.45);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t0 + delay);
+          osc.stop(t0 + delay + 0.48);
+        });
+      } catch (e) {}
+    }
+
+    function renderSoundBtn() {
+      document.getElementById('sound-icon').innerHTML = soundOn ? ICON_ON : ICON_OFF;
+      document.getElementById('sound-label').textContent = soundOn ? '効果音 ON' : '効果音 OFF';
+      const b = document.getElementById('sound-btn');
+      b.setAttribute('aria-pressed', String(soundOn));
+      b.className = 'ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-bold shadow-sm transition active:scale-95 ' +
+        (soundOn ? 'border-teal-200 bg-white text-teal-700' : 'border-slate-200 bg-slate-100 text-slate-400');
+    }
+    document.getElementById('sound-btn').addEventListener('click', () => {
+      soundOn = !soundOn; renderSoundBtn(); playCorrect();
+    });
+    renderSoundBtn();
+
+    // =========================================================
+    // 状態管理
+    // =========================================================
+    let queue = [], q = null, clearedCount = 0, streak = 0, maxStreak = 0, hadMistake = false;
+    let graphState = { startPhNum: null, curveKey: null, indicator: null, eqVolText: null };
+    let slotState = {}, step3Idx = 0, step3Done = false;
+
+    const GROUPS = [
+      { key: 'acidA', grp: 'grp-acid-a', btn: 'btns-acid-a', slot: 'slot-acid-a', type: 'acid' },
+      { key: 'acidC', grp: 'grp-acid-c', btn: 'btns-acid-c', slot: 'slot-acid-c', type: 'acid' },
+      { key: 'acidV', grp: 'grp-acid-v', btn: 'btns-acid-v', slot: 'slot-acid-v', type: 'acid' },
+      { key: 'baseB', grp: 'grp-base-b', btn: 'btns-base-b', slot: 'slot-base-b', type: 'base' },
+      { key: 'baseC', grp: 'grp-base-c', btn: 'btns-base-c', slot: 'slot-base-c', type: 'base' },
+      { key: 'baseV', grp: 'grp-base-v', btn: 'btns-base-v', slot: 'slot-base-v', type: 'base' }
+    ];
+
+    function updateBadges() {
+      document.getElementById('remaining-count').textContent = queue.length;
+      document.getElementById('streak-count').textContent = streak;
+      document.getElementById('progress-bar').style.width = `${Math.round((clearedCount / QUESTIONS_DATA.length) * 100)}%`;
+    }
+    function registerMistake() {
+      hadMistake = true;
+      if (streak > 0) {
+        streak = 0; updateBadges();
+        const b = document.getElementById('streak-badge');
+        b.classList.add('shake');
+        setTimeout(() => b.classList.remove('shake'), 450);
+      }
+    }
+    function refreshLiveGraph() {
+      document.getElementById('live-graph-container').innerHTML = renderLiveSVG(graphState, false);
+    }
+
+    function initQuiz() {
+      queue = shuffleArray(QUESTIONS_DATA);
+      clearedCount = 0; streak = 0; maxStreak = 0;
+      document.getElementById('complete-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+      document.getElementById('header-badges').classList.remove('hidden');
+      updateBadges();
+      loadNextQuestion();
+    }
+
+    function loadNextQuestion() {
+      if (queue.length === 0) {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('header-badges').classList.add('hidden');
+        document.getElementById('max-streak-result').textContent = maxStreak;
+        document.getElementById('complete-screen').classList.remove('hidden');
+        document.getElementById('progress-bar').style.width = '100%';
+        launchConfetti();
+        playFanfare();
+        return;
+      }
+
+      q = queue[0];
+      hadMistake = false;
+      graphState = { startPhNum: null, curveKey: null, indicator: null, eqVolText: null };
+      refreshLiveGraph();
+
+      document.getElementById('question-text').innerHTML = q.text;
+      ['info-init-formula', 'info-init-strength', 'info-init-ph', 'info-add-formula', 'info-add-strength', 'info-eq-ph', 'info-indicator'].forEach((id, i) => {
+        const labels = ['化学式：未選択', '強弱：未選択', 'スタート：未選択', '化学式：未選択', '強弱：未選択', '中和点：未選択', '指示薬：未選択'];
+        const el = document.getElementById(id);
+        el.textContent = labels[i];
+        el.className = 'font-bold text-slate-400' + (i === 0 || i === 3 ? ' font-math' : '');
+      });
+
+      document.getElementById('step1-status').classList.add('hidden');
+      document.getElementById('step1-feedback').classList.add('hidden');
+      document.getElementById('s1-q-formula').classList.remove('hidden');
+      document.getElementById('s1-q-strength').classList.add('hidden');
+      document.getElementById('s1-q-startph').classList.add('hidden');
+      document.getElementById('s1-init-name').textContent = q.initName;
+      document.getElementById('s1-init-name2').textContent = q.initName;
+
+      document.getElementById('step2-card').classList.add('hidden');
+      document.getElementById('step2-status').classList.add('hidden');
+      document.getElementById('step2-feedback').classList.add('hidden');
+
+      document.getElementById('step3-card').classList.add('hidden');
+      document.getElementById('step3-status').classList.add('hidden');
+      document.getElementById('step3-feedback').classList.add('hidden');
+      document.getElementById('step3-calc-area').classList.add('hidden');
+      document.getElementById('step3-formula-area').classList.remove('hidden');
+      document.getElementById('completed-graph-showcase').classList.add('hidden');
+      document.getElementById('next-btn-container').classList.add('hidden');
+
+      buildSimpleButtons('s1-btns-formula', shuffleArray([q.initData.f, ...q.initData.d]), q.initData.f, 'step1-feedback', q.initData.hintF, () => {
+        const info = document.getElementById('info-init-formula');
+        info.textContent = `化学式：${q.initData.f}`;
+        info.className = 'font-math font-bold text-slate-800';
+        setTimeout(() => {
+          document.getElementById('s1-q-formula').classList.add('hidden');
+          document.getElementById('s1-q-strength').classList.remove('hidden');
+          document.getElementById('s1-q-strength').classList.add('step-enter');
+        }, 350);
+      });
+
+      buildSimpleButtons('s1-btns-strength', ['強酸', '弱酸', '強塩基', '弱塩基'], q.initData.strength, 'step1-feedback', q.initData.hintS, () => {
+        const info = document.getElementById('info-init-strength');
+        info.textContent = `強弱：${q.initData.strength}`;
+        info.className = 'font-bold ' + (q.initData.type === 'acid' ? 'text-acid-dark' : 'text-base-dark');
+        setTimeout(() => {
+          document.getElementById('s1-q-strength').classList.add('hidden');
+          document.getElementById('s1-q-startph').classList.remove('hidden');
+          document.getElementById('s1-q-startph').classList.add('step-enter');
+        }, 350);
+      });
+
+      const phMap = { 'pH 1 付近': 1, 'pH 3 付近': 3, 'pH 11 付近': 11, 'pH 13 付近': 13 };
+      buildSimpleButtons('s1-btns-startph', ['pH 1 付近', 'pH 3 付近', 'pH 11 付近', 'pH 13 付近'], q.initData.startPh, 'step1-feedback', `強酸はpH 1付近、弱酸はpH 3付近、弱塩基はpH 11付近、強塩基はpH 13付近からスタートします。`, () => {
+        graphState.startPhNum = phMap[q.initData.startPh];
+        refreshLiveGraph();
+        const info = document.getElementById('info-init-ph');
+        info.textContent = `スタート：${q.initData.startPh}`;
+        info.className = 'font-bold text-teal-700';
+        const st = document.getElementById('step1-status');
+        st.textContent = 'クリア！';
+        st.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+        setTimeout(() => {
+          document.getElementById('s1-q-startph').classList.add('hidden');
+          startStep2();
+        }, 450);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function buildSimpleButtons(containerId, options, correctVal, feedbackId, hintText, onCorrect) {
+      const container = document.getElementById(containerId);
+      const fb = document.getElementById(feedbackId);
+      container.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = opt;
+        btn.className = 'py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 font-bold text-xs sm:text-sm text-slate-800 transition active:scale-95';
+        btn.addEventListener('click', () => {
+          if (opt === correctVal) {
+            playCorrect();
+            fb.classList.add('hidden');
+            container.querySelectorAll('button').forEach(b => {
+              b.disabled = true;
+              b.className = (b === btn)
+                ? 'py-2.5 px-2 rounded-xl border-2 border-teal-600 bg-teal-600 text-white font-bold text-xs sm:text-sm'
+                : 'py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-slate-100 text-slate-400 font-bold text-xs sm:text-sm opacity-60';
+            });
+            onCorrect();
+          } else {
+            registerMistake();
+            btn.classList.add('shake', 'border-amber-500', 'bg-amber-50');
+            setTimeout(() => btn.classList.remove('shake'), 450);
+            fb.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-900 border border-amber-200';
+            fb.innerHTML = `<strong>もう一度確認！</strong> ${hintText}（連続正解数は0にリセットされました）`;
+            fb.classList.remove('hidden');
+          }
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================
+    // Step 2：加える物質と滴定曲線（スタート地点が揃った4択）
+    // =========================================================
+    function startStep2() {
+      const card = document.getElementById('step2-card');
+      card.classList.remove('hidden');
+      card.classList.add('step-enter');
+      document.getElementById('s2-q-formula').classList.remove('hidden');
+      document.getElementById('s2-q-strength').classList.add('hidden');
+      document.getElementById('s2-q-curve').classList.add('hidden');
+      document.getElementById('s2-q-indicator').classList.add('hidden');
+      document.getElementById('s2-add-name').textContent = q.addName;
+      document.getElementById('s2-add-name2').textContent = q.addName;
+
+      buildSimpleButtons('s2-btns-formula', shuffleArray([q.addData.f, ...q.addData.d]), q.addData.f, 'step2-feedback', q.addData.hintF, () => {
+        const info = document.getElementById('info-add-formula');
+        info.textContent = `化学式：${q.addData.f}`;
+        info.className = 'font-math font-bold text-slate-800';
+        setTimeout(() => {
+          document.getElementById('s2-q-formula').classList.add('hidden');
+          document.getElementById('s2-q-strength').classList.remove('hidden');
+          document.getElementById('s2-q-strength').classList.add('step-enter');
+        }, 350);
+      });
+
+      buildSimpleButtons('s2-btns-strength', ['強酸', '弱酸', '強塩基', '弱塩基'], q.addData.strength, 'step2-feedback', q.addData.hintS, () => {
+        const info = document.getElementById('info-add-strength');
+        info.textContent = `強弱：${q.addData.strength}`;
+        info.className = 'font-bold ' + (q.addData.type === 'acid' ? 'text-acid-dark' : 'text-base-dark');
+        setTimeout(() => {
+          document.getElementById('s2-q-strength').classList.add('hidden');
+          document.getElementById('s2-q-curve').classList.remove('hidden');
+          document.getElementById('s2-q-curve').classList.add('step-enter');
+        }, 350);
+      });
+
+      const curveBox = document.getElementById('s2-btns-curve');
+      const fb = document.getElementById('step2-feedback');
+      curveBox.innerHTML = '';
+      shuffleArray(q.curveOpts).forEach(ck => {
+        const c = CURVES[ck];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'p-2 rounded-xl border-2 border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/40 transition active:scale-95 flex flex-col items-center';
+        btn.innerHTML = `${renderMiniCurveSVG(ck)}<span class="mt-1 text-[11px] font-bold text-slate-700">${c.label}</span>`;
+        btn.addEventListener('click', () => {
+          if (ck === q.curveKey) {
+            playCorrect();
+            fb.classList.add('hidden');
+            graphState.curveKey = ck;
+            refreshLiveGraph();
+            const info = document.getElementById('info-eq-ph');
+            info.textContent = `中和点：${c.eqText}`;
+            info.className = 'font-bold text-amber-700';
+            curveBox.querySelectorAll('button').forEach(b => {
+              b.disabled = true;
+              if (b === btn) b.className = 'p-2 rounded-xl border-2 border-teal-600 bg-teal-50 flex flex-col items-center';
+              else b.className = 'p-2 rounded-xl border-2 border-slate-200 bg-slate-100 opacity-50 flex flex-col items-center';
+            });
+            setTimeout(() => {
+              document.getElementById('s2-q-curve').classList.add('hidden');
+              const indBox = document.getElementById('s2-q-indicator');
+              indBox.classList.remove('hidden');
+              indBox.classList.add('step-enter');
+              indBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 400);
+          } else {
+            registerMistake();
+            btn.classList.add('shake', 'border-amber-500', 'bg-amber-50');
+            setTimeout(() => btn.classList.remove('shake'), 450);
+            fb.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-900 border border-amber-200';
+            fb.innerHTML = `<strong>おしい！</strong> 中和点は強い方に偏ります（強酸×弱塩基→酸性側、弱酸×強塩基→塩基性側、強酸×強塩基→pH 7付近）。`;
+            fb.classList.remove('hidden');
+          }
+        });
+        curveBox.appendChild(btn);
+      });
+
+      buildSimpleButtons(
+        's2-btns-indicator',
+        ['メチルオレンジ', 'フェノールフタレイン', 'どちらも使用可能'],
+        q.indicator,
+        'step2-feedback',
+        q.indicatorHint,
+        () => {
+          graphState.indicator = q.indicator;
+          refreshLiveGraph();
+          const infoInd = document.getElementById('info-indicator');
+          infoInd.textContent = `指示薬：${q.indicator}`;
+          infoInd.className = 'font-bold text-pink-700';
+          const st = document.getElementById('step2-status');
+          st.textContent = 'クリア！';
+          st.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+          setTimeout(() => {
+            document.getElementById('s2-q-indicator').classList.add('hidden');
+            startStep3();
+          }, 500);
+        }
+      );
+
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // =========================================================
+    // Step 3：中和の量的関係
+    // =========================================================
+    function resetSlot(id, label, type) {
+      const el = document.getElementById(id);
+      el.textContent = label;
+      el.className = type === 'acid'
+        ? 'slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark'
+        : 'slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark';
+    }
+    function fillSlot(id, val, type) {
+      const el = document.getElementById(id);
+      el.textContent = val;
+      el.className = type === 'acid'
+        ? 'slot-box bg-rose-600 border-2 border-rose-600 text-white shadow-sm'
+        : 'slot-box bg-blue-600 border-2 border-blue-600 text-white shadow-sm';
+    }
+
+    function startStep3() {
+      const card = document.getElementById('step3-card');
+      card.classList.remove('hidden');
+      card.classList.add('step-enter');
+
+      slotState = {};
+      GROUPS.forEach(g => {
+        slotState[g.key] = false;
+        document.getElementById(g.grp).classList.add('hidden');
+      });
+      step3Idx = 0; step3Done = false;
+
+      resetSlot('slot-acid-a', '価数', 'acid');
+      resetSlot('slot-acid-c', '濃度', 'acid');
+      resetSlot('slot-acid-v', '体積', 'acid');
+      resetSlot('slot-base-b', '価数', 'base');
+      resetSlot('slot-base-c', '濃度', 'base');
+      resetSlot('slot-base-v', '体積', 'base');
+
+      document.getElementById('acid-name-label').textContent = q.acid.name;
+      document.getElementById('base-name-label').textContent = q.base.name;
+      document.getElementById('acid-card').classList.remove('hidden');
+      document.getElementById('base-card').classList.add('hidden');
+      document.getElementById('step3-sub-container').classList.remove('hidden');
+
+      const ruleHint = (what, who) => `問題文の${who}の${what}を確認しよう（求める体積は x）`;
+      setupGroup(0, ['1', '2', '3'], String(q.acid.n), `${q.acid.name}は ${q.acid.n}価 の酸です`);
+      setupGroup(1, shuffleArray(q.acidCOpts), q.acid.c, ruleHint('モル濃度', '酸'));
+      setupGroup(2, shuffleArray(q.acidVOpts), q.acid.v, ruleHint('体積', '酸'));
+      setupGroup(3, ['1', '2', '3'], String(q.base.n), `${q.base.name}は ${q.base.n}価 の塩基です`);
+      setupGroup(4, shuffleArray(q.baseCOpts), q.base.c, ruleHint('モル濃度', '塩基'));
+      setupGroup(5, shuffleArray(q.baseVOpts), q.base.v, ruleHint('体積', '塩基'));
+
+      document.getElementById(GROUPS[0].grp).classList.remove('hidden');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function setupGroup(i, options, correctVal, hintText) {
+      const g = GROUPS[i];
+      const container = document.getElementById(g.btn);
+      const fb = document.getElementById('step3-feedback');
+      container.innerHTML = '';
+      const baseClasses = g.type === 'acid'
+        ? 'border-acid-border/70 bg-white text-acid-dark hover:bg-acid-light'
+        : 'border-base-border/70 bg-white text-base-dark hover:bg-base-light';
+      const okClasses = g.type === 'acid'
+        ? 'border-rose-600 bg-rose-600 text-white'
+        : 'border-blue-600 bg-blue-600 text-white';
+
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = opt;
+        btn.className = `py-2 px-1 rounded-xl border-2 font-math font-bold text-sm transition active:scale-95 ${baseClasses}`;
+        btn.addEventListener('click', () => {
+          if (slotState[g.key]) return;
+          if (opt === correctVal) {
+            slotState[g.key] = true;
+            playCorrect();
+            fillSlot(g.slot, opt, g.type);
+            fb.classList.add('hidden');
+            container.querySelectorAll('button').forEach(b => {
+              b.disabled = true;
+              b.className = (b === btn)
+                ? `py-2 px-1 rounded-xl border-2 font-math font-bold text-sm ${okClasses}`
+                : 'py-2 px-1 rounded-xl border-2 border-slate-200 bg-slate-100 text-slate-400 font-math font-bold text-sm opacity-60';
+            });
+            setTimeout(() => {
+              document.getElementById(g.grp).classList.add('hidden');
+              if (i + 1 < GROUPS.length) {
+                if (GROUPS[i + 1].key === 'baseB') {
+                  document.getElementById('acid-card').classList.add('hidden');
+                  document.getElementById('base-card').classList.remove('hidden');
+                }
+                document.getElementById(GROUPS[i + 1].grp).classList.remove('hidden');
+              } else {
+                document.getElementById('step3-formula-area').classList.add('hidden');
+                startStep3Calc();
+              }
+            }, 350);
+          } else {
+            registerMistake();
+            btn.classList.add('shake', 'border-amber-500', 'bg-amber-50');
+            setTimeout(() => btn.classList.remove('shake'), 450);
+            fb.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-900 border border-amber-200';
+            fb.innerHTML = `<strong>もう一度確認！</strong> ${hintText}（連続正解数は0にリセットされました）`;
+            fb.classList.remove('hidden');
+          }
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function startStep3Calc() {
+      const area = document.getElementById('step3-calc-area');
+      area.classList.remove('hidden');
+      area.classList.add('step-enter');
+      document.getElementById('calc-notebook').innerHTML = `
+        <div class="flex items-center gap-2 text-slate-700 font-bold">
+          <span class="text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-600 font-sans shrink-0">立式</span>
+          <span>${q.eqInitial}</span>
+        </div>
+      `;
+      step3Idx = 0;
+      renderStep3Sub();
+    }
+
+    function renderStep3Sub() {
+      const st = q.steps[step3Idx];
+      const optsEl = document.getElementById('step3-options');
+      const fb = document.getElementById('step3-feedback');
+      optsEl.innerHTML = '';
+      fb.classList.add('hidden');
+      document.getElementById('step3-prompt').textContent = `計算 ${step3Idx + 1}：${st.prompt}`;
+      const tipEl = document.getElementById('step3-tip');
+      tipEl.innerHTML = `<span class="font-bold">コツ：</span>${st.tip}`;
+      tipEl.classList.remove('hidden');
+
+      shuffleArray(st.options).forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'py-3 px-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 font-math font-bold text-sm sm:text-base text-slate-800 transition active:scale-95 flex items-center justify-center min-h-[3.2rem]';
+        btn.innerHTML = opt;
+        btn.addEventListener('click', () => {
+          if (step3Done) return;
+          if (opt === st.correct) {
+            playCorrect();
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2 text-emerald-800 font-bold pt-2 border-t border-slate-200/80 step-enter';
+            row.innerHTML = `<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-sans shrink-0">${st.label}</span><span>${opt}</span>`;
+            document.getElementById('calc-notebook').appendChild(row);
+
+            if (step3Idx < q.steps.length - 1) {
+              step3Idx++;
+              renderStep3Sub();
+            } else {
+              step3Done = true;
+              graphState.eqVolText = q.answerText;
+              refreshLiveGraph();
+              document.getElementById('step3-sub-container').classList.add('hidden');
+              const stBadge = document.getElementById('step3-status');
+              stBadge.textContent = 'クリア！';
+              stBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+
+              const note = hadMistake ? `<p class="mt-2 pt-2 border-t border-emerald-200 text-xs text-amber-800 font-medium">※ 途中で誤答があったため、この問題はあとでもう一度ランダムに出題されます。</p>` : '';
+              fb.className = 'mt-3 p-3.5 rounded-xl text-sm bg-emerald-50 text-emerald-900 border border-emerald-200';
+              fb.innerHTML = `<div class="font-bold mb-1">正解！滴定曲線が完成しました</div><div>中和点に達するのに必要な体積は <strong>${q.answerText}</strong> です。</div>${note}`;
+              fb.classList.remove('hidden');
+
+              // 完成グラフを大きく表示 ＋ 花吹雪 ＋ ファンファーレ
+              const showcase = document.getElementById('completed-graph-showcase');
+              const curveInfo = CURVES[q.curveKey];
+              document.getElementById('completed-graph-caption').textContent = `${q.initData.startPh} から始まり、${q.answerText} で中和点（${curveInfo.eqText}）に到達！`;
+              document.getElementById('completed-graph-svg').innerHTML = renderLiveSVG(graphState, true);
+              showcase.classList.remove('hidden');
+
+              launchConfetti();
+              playFanfare();
+
+              document.getElementById('next-btn-container').classList.remove('hidden');
+              showcase.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          } else {
+            registerMistake();
+            btn.classList.add('shake', 'border-rose-400', 'bg-rose-50');
+            setTimeout(() => btn.classList.remove('shake'), 450);
+            fb.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-900 border border-amber-200';
+            fb.innerHTML = `<strong>おしい！</strong> ${st.wrong}（連続正解数は0にリセットされました）`;
+            fb.classList.remove('hidden');
+          }
+        });
+        optsEl.appendChild(btn);
+      });
+    }
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+      const finished = queue.shift();
+      if (hadMistake) {
+        if (queue.length === 0) queue.push(finished);
+        else queue.splice(Math.floor(Math.random() * queue.length) + 1, 0, finished);
+      } else {
+        clearedCount++;
+        streak++;
+        if (streak > maxStreak) maxStreak = streak;
+      }
+      updateBadges();
+      loadNextQuestion();
+    });
+
+    document.getElementById('restart-btn').addEventListener('click', initQuiz);
+    window.addEventListener('DOMContentLoaded', initQuiz);
+  </script>
+</body>
+</html>
